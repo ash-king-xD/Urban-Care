@@ -1,0 +1,7 @@
+import { PrismaClient, BookingType } from '@prisma/client';
+const prisma=new PrismaClient();
+const services=[
+ ['Maid / Housekeeper','Reliable help with daily household cleaning and upkeep.',BookingType.MONTHLY,12000],['Nanny / Babysitter','Attentive childcare support for your family.',BookingType.MONTHLY,15000],['Driver','Experienced personal and family driving support.',BookingType.MONTHLY,18000],['Caretaker','Responsible property and household supervision.',BookingType.MONTHLY,14000],['Security Guard','Professional security support for homes and offices.',BookingType.MONTHLY,16000],['Electrical Repair','Troubleshooting, wiring and electrical fixture repair.',BookingType.ONE_TIME,800],['Gas Stove Repair','Inspection and repair of domestic gas stoves.',BookingType.ONE_TIME,700],['Pest Control','Targeted pest inspection and treatment.',BookingType.ONE_TIME,1500],['Locksmith','Lock repair, replacement and emergency assistance.',BookingType.ONE_TIME,600],['Home Maintenance','General household maintenance and small repairs.',BookingType.ONE_TIME,1000]
+] as const;
+for(const [name,description,serviceType,basePrice] of services){await prisma.service.upsert({where:{id:`seed-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`},update:{description,basePrice,active:true},create:{id:`seed-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}`,name,description,serviceType,basePrice}})}
+console.log('Seeded Urban Care services'); await prisma.$disconnect();

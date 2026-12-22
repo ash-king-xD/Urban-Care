@@ -1,0 +1,107 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role { CLIENT WORKER ADMIN }
+enum AccountStatus { ACTIVE SUSPENDED }
+enum VerificationStatus { PENDING UNDER_REVIEW APPROVED REJECTED RESUBMISSION_REQUIRED }
+enum BookingType { MONTHLY ONE_TIME }
+enum BookingStatus { PENDING FINDING_WORKER ASSIGNED ACCEPTED IN_PROGRESS COMPLETED CANCELLED }
+enum PaymentStatus { UNPAID PENDING PAID FAILED REFUNDED }
+model User {
+ id String @id @default(cuid())
+ name String
+ email String @unique
+ phone String?
+ passwordHash String
+ role Role @default(CLIENT)
+ accountStatus AccountStatus @default(ACTIVE)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ workerProfile WorkerProfile?
+ clientBookings Booking[] @relation("ClientBookings")
+ workerBookings Booking[] @relation("WorkerBookings")
+ notifications Notification[]
+}
+model WorkerProfile {
+ id String @id @default(cuid())
+ userId String @unique
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ skills String[]
+ experience Int @default(0)
+ serviceArea String
+ availability String @default("Flexible")
+ verificationStatus VerificationStatus @default(PENDING)
+ verificationNotes String?
+ monthlyRate Int?
+ createdAt DateTime @default(now())
+}
+model Service {
+ id String @id @default(cuid())
+ name String
+ description String
+ serviceType BookingType
+ basePrice Int
+ active Boolean @default(true)
+ createdAt DateTime @default(now())
+ bookings Booking[]
+}
+model Booking {
+ id String @id @default(cuid())
+ clientId String
+ client User @relation("ClientBookings",fields:[clientId],references:[id])
+ workerId String?
+ worker User? @relation("WorkerBookings",fields:[workerId],references:[id])
+ serviceId String
+ service Service @relation(fields:[serviceId],references:[id])
+ bookingType BookingType
+ address String
+ scheduledAt DateTime
+ description String
+ status BookingStatus @default(PENDING)
+ agreedPrice Int?
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+ payment Payment?
+ review Review?
+ @@index([clientId,status])
+ @@index([workerId,status])
+}
+model Payment {
+ id String @id @default(cuid())
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id])
+ amount Int
+ method String
+ status PaymentStatus @default(UNPAID)
+ reference String?
+ createdAt DateTime @default(now())
+}
+model Review {
+ id String @id @default(cuid())
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id])
+ clientId String
+ workerId String
+ rating Int
+ comment String
+ createdAt DateTime @default(now())
+}
+model Notification {
+ id String @id @default(cuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ title String
+ message String
+ read Boolean @default(false)
+ createdAt DateTime @default(now())
+ @@index([userId,read])
+}
+model AuditLog {
+ id String @id @default(cuid())
+ administratorId String
+ action String
+ targetType String
+ targetId String
+ details String?
+ createdAt DateTime @default(now())
+}
